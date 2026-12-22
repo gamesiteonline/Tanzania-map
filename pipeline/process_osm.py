@@ -78,11 +78,13 @@ ICONIC_KEYS = (
     "twin tower", "towers", "tower", "pension", "pspf", "psssf", "mkapa",
     "mafao", "golden plaza", "exim", "nbc house", "ips building",
     "harbourside", "port tower", "airport hotel", "clock tower",
+    # Zanzibar / Stone Town landmarks.
+    "house of wonders", "beit al-ajaib", "old fort", "ngome kongwe",
+    "sultan", "beit el-sahel", "cathedral", "wonders", "fort", "palace",
 )
 
-# Real-world height overrides (metres) for known Dar es Salaam landmarks,
-# matched case-insensitively against the OSM name tag. Most specific keys
-# first: the loop in process() breaks on the first match.
+# Real-world height overrides (metres) for known landmarks,
+# matched case-insensitively against the OSM name tag.
 # Value = (height_m, kind) or (height_m, kind, floors) when floors are known.
 ICONIC_HEIGHTS = {
     # PSPF Commercial Towers (CTBUH: 152.7 m, 35 floors) — OSM name is
@@ -102,14 +104,28 @@ ICONIC_HEIGHTS = {
     "ips building": (36, "tower"),
     "airport hotel": (40, "hotel"),
     "clock tower": (30, "tower"),
+    # Zanzibar landmarks (Stone Town).
+    "house of wonders": (25, "tower"),
+    "beit al-ajaib": (25, "tower"),
+    "old fort": (12, "tower"),
+    "ngome kongwe": (12, "tower"),
+    "sultan's palace": (18, "tower"),
+    "beit el-sahel": (18, "tower"),
+    "christ church cathedral": (22, "tower"),
+    "anglican cathedral": (22, "tower"),
 }
 
-# Names that must never be treated as landmark towers (a school named after
-# a president is still a school — it was being boosted to 105 m).
+# Words that mark a building as NOT a landmark (schools, clinics, churches,
+# mosques, etc.) even if the name otherwise matches an iconic key.
 NON_LANDMARK_WORDS = (
     "school", "secondary", "primary", "hospital", "clinic",
     "church", "mosque", "shule",
 )
+
+
+def is_named_tower(name_l: str) -> bool:
+    """True when the name looks like a genuine tower/landmark building."""
+    return not any(w in name_l for w in NON_LANDMARK_WORDS)
 
 POI_AMENITY = {
     "hospital": "health", "clinic": "health", "doctors": "health", "dentist": "health",
@@ -299,20 +315,15 @@ def main(src: str):
                 # ---- landmarks: boost real heights of named iconic towers ----
                 name_l = str(p["name"]).lower() if p.get("name") else ""
                 if name_l:
-                    # A school/hospital named after someone is not a tower.
                     is_tall = out["levels"] >= 5 or out["height"] >= 22
                     is_iconic = any(k in name_l for k in ICONIC_KEYS)
-                    is_named_tower = not any(w in name_l for w in NON_LANDMARK_WORDS)
-                    if (is_tall or is_iconic) and is_named_tower:
+                    if (is_tall or is_iconic) and is_named_tower(name_l):
                         for key, entry in ICONIC_HEIGHTS.items():
                             if key in name_l:
                                 h, kind = entry[0], entry[1]
                                 floors = entry[2] if len(entry) > 2 else None
                                 out["height"] = max(out["height"], h)
                                 if floors:
-                                    # Known floor count: keep it (35 floors of
-                                    # glass offices is taller per floor than
-                                    # the 3.1 m residential default).
                                     out["levels"] = int(max(out["levels"], floors))
                                 else:
                                     out["levels"] = int(max(out["levels"], round(h / 3.1)))

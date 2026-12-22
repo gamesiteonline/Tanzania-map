@@ -36,11 +36,12 @@ export const REGIONS: Region[] = [
     id: 'zanzibar',
     name: 'Zanzibar',
     blurb: 'Unguja & Pemba · spice islands',
-    status: 'soon',
+    status: 'ready',
     center: [39.3, -6.1],
     zoom: 11,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/zanzibar.pmtiles',
   },
   {
     id: 'morogoro',
