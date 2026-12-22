@@ -58,11 +58,12 @@ export const REGIONS: Region[] = [
     id: 'dodoma',
     name: 'Dodoma',
     blurb: 'Dodoma Region · capital of Tanzania',
-    status: 'soon',
+    status: 'ready',
     center: [35.74, -6.17],
     zoom: 10,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/dodoma.pmtiles',
   },
   {
     id: 'arusha',
