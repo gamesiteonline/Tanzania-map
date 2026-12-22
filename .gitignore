@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/
+public/tiles/*.pmtiles
+*.log
+*.pid
+.DS_Store
+.env
+.env.*
+!.env.example

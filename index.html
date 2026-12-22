@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Tanzania 3D Explorer — Dar es Salaam</title>
+  </head>
+  <body>
+    <div id="map"></div>
+
+    <div id="plane-sprite" aria-hidden="true">
+      <svg viewBox="0 0 100 100" role="presentation">
+        <path
+          d="M50 7 L57 40 L93 56 L93 65 L58 55 L56 79 L72 89 L72 96 L50 90 L28 96 L28 89 L44 79 L42 55 L7 65 L7 56 L43 40 Z"
+          fill="#fffaf0"
+          stroke="#1d2a24"
+          stroke-width="2.4"
+          stroke-linejoin="round"
+        />
+        <path d="M50 16 L52 42 L48 42 Z" fill="#e08a4f" opacity="0.9" />
+      </svg>
+    </div>
+
+    <header class="hud hud-top">
+      <div class="brand">
+        <span class="brand-mark">TZ</span>
+        <div>
+          <h1>Tanzania 3D Explorer</h1>
+          <p id="region-subtitle">Dar es Salaam Region · buildings, roads &amp; terrain</p>
+        </div>
+      </div>
+      <nav id="region-nav" class="chips" aria-label="Regions"></nav>
+      <button id="plane-toggle" class="chip chip-plane" type="button" title="Fly over Tanzania (P)">
+        <span class="plane-glyph" aria-hidden="true">✈</span>
+        <span id="plane-toggle-label">Plane mode</span>
+      </button>
+    </header>
+
+    <aside class="hud hud-views">
+      <span class="hud-label">Jump to</span>
+      <div id="view-nav" class="chips chips-vertical"></div>
+    </aside>
+
+    <footer class="hud hud-bottom">
+      <span class="hint"><b>Drag</b> to orbit</span>
+      <span class="hint"><b>Right-drag</b> to rotate &amp; tilt</span>
+      <span class="hint"><b>Scroll</b> to zoom</span>
+      <span class="hint"><b>Click a building</b> for details</span>
+      <span class="hint hint-sep">Data: OpenStreetMap · Google Open Buildings (CC BY 4.0) · Natural Earth</span>
+    </footer>
+
+    <section id="flight-hud" class="hud-flight" aria-live="polite">
+      <div class="flight-main">
+        <div class="flight-head">
+          <span id="flight-mode-badge" class="flight-badge">AUTOPILOT</span>
+          <span id="flight-stop" class="flight-stop">Country tour</span>
+        </div>
+        <div class="flight-next">Next stop: <b id="flight-next">—</b></div>
+        <div class="flight-stats">
+          <div><span>ALT</span><b id="flight-alt">—</b></div>
+          <div><span>SPD</span><b id="flight-spd">—</b></div>
+          <div><span>HDG</span><b id="flight-hdg">—</b></div>
+          <div><span>LEG</span><b id="flight-progress">—</b></div>
+        </div>
+        <div class="flight-actions">
+          <button id="flight-auto" class="flight-btn flight-btn-primary" type="button">Autopilot</button>
+          <button id="flight-next-btn" class="flight-btn" type="button">Skip ahead</button>
+          <button id="flight-exit" class="flight-btn flight-btn-ghost" type="button">Exit</button>
+        </div>
+      </div>
+      <div class="flight-keys">
+        <span><b>W / S</b> climb · dive</span>
+        <span><b>A / D</b> bank &amp; turn</span>
+        <span><b>Shift / Ctrl</b> throttle</span>
+        <span><b>P / Esc</b> exit</span>
+      </div>
+    </section>
+
+    <div id="loading">
+      <div class="loading-card">
+        <div class="spinner"></div>
+        <div>
+          <strong>Loading Dar es Salaam…</strong>
+          <span id="loading-detail">streaming 3D tiles</span>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
