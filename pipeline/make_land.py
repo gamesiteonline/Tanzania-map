@@ -14,7 +14,7 @@ SRC = RAW / "countries.geojson"
 
 def main():
     data = json.load(open(SRC, encoding="utf-8"))
-    out = open(BUILD / "land.geojsonl", "w", encoding="utf-8")
+    out = open(BUILD / "land_country.geojsonl", "w", encoding="utf-8")
     n = 0
     for f in data["features"]:
         if f["properties"].get("name") == "United Republic of Tanzania":

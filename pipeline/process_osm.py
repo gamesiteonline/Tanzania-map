@@ -73,6 +73,29 @@ PLACE_CLASSES = {
 
 WATERWAY_CLASSES = {"river", "stream", "canal", "drain", "ditch", "riverbank"}
 
+# Words that mark a building as an iconic landmark even when its height is unknown.
+ICONIC_KEYS = (
+    "twin tower", "towers", "tower", "pension", "pspf", "psssf", "mkapa",
+    "mafao", "golden plaza", "exim", "nbc house", "ips building",
+    "harbourside", "port tower", "airport hotel", "clock tower",
+)
+
+# Real-world height overrides (metres) for known Dar es Salaam landmarks,
+# matched case-insensitively against the OSM name tag.
+ICONIC_HEIGHTS = {
+    "pspf": (102, "tower"),
+    "twin tower": (102, "tower"),
+    "mkapa": (105, "tower"),
+    "pension tower": (105, "tower"),
+    "mafao": (72, "tower"),
+    "golden plaza": (58, "tower"),
+    "exim": (72, "tower"),
+    "nbc house": (46, "tower"),
+    "ips building": (36, "tower"),
+    "airport hotel": (40, "hotel"),
+    "clock tower": (30, "tower"),
+}
+
 POI_AMENITY = {
     "hospital": "health", "clinic": "health", "doctors": "health", "dentist": "health",
     "pharmacy": "health",
@@ -148,7 +171,7 @@ def main(src: str):
     counts = Counter()
     outs = {name: open(BUILD / f"{name}.geojsonl", "w", encoding="utf-8") for name in
             ["buildings_osm", "roads", "water", "waterway", "landuse", "places",
-             "pois", "peaks", "islands"]}
+             "pois", "peaks", "islands", "airport"]}
 
     def emit(layer, geom, props):
         feat = {
@@ -213,8 +236,25 @@ def main(src: str):
                         "kind": pc[1],
                     })
 
+            # ---- airport surfaces (runways, taxiways, aprons) ----
+            aw = p.get("aeroway")
+            if aw in ("runway", "taxiway", "apron", "helipad", "parking_position"):
+                shape_kind = "area" if is_poly else ("line" if is_line else None)
+                if shape_kind and not geom.is_valid:
+                    geom = geom.buffer(0)
+                if shape_kind and not geom.is_empty:
+                    props = {"class": str(aw), "shape": shape_kind}
+                    if p.get("ref"):
+                        props["ref"] = str(p["ref"])
+                    emit("airport", geom, props)
+                if aw in ("runway", "apron") and is_poly:
+                    continue  # pure surface, not a building
+                # thin taxiway lines fall through so they are not lost
+
             # ---- buildings (polygons) ----
             b = p.get("building")
+            if not b and aw in ("terminal", "hangar"):
+                b = str(aw)
             if is_poly and b and str(b).lower() != "no":
                 if not geom.is_valid:
                     geom = geom.buffer(0)
@@ -241,6 +281,22 @@ def main(src: str):
                 }
                 if p.get("name"):
                     out["name"] = str(p["name"])
+                # ---- landmarks: boost real heights of named iconic towers ----
+                name_l = str(p["name"]).lower() if p.get("name") else ""
+                if name_l:
+                    is_tall = out["levels"] >= 5 or out["height"] >= 22
+                    is_iconic = any(k in name_l for k in ICONIC_KEYS)
+                    if is_tall or is_iconic:
+                        for key, (h, kind) in ICONIC_HEIGHTS.items():
+                            if key in name_l:
+                                out["height"] = max(out["height"], h)
+                                out["levels"] = int(max(out["levels"], round(h / 3.1)))
+                                out["kind"] = kind
+                                break
+                        if aw == "terminal":
+                            out["kind"] = "airport_terminal"
+                            out["height"] = max(out["height"], 16)
+                        out["lm"] = 1
                 emit("buildings_osm", geom, out)
                 continue
 

@@ -28,8 +28,8 @@ TZ_BUILD_DIR="$C" ~/.venvs/tz/bin/python pipeline/process_osm.py "$C/tz.osm.geoj
 rm -f "$C/tz.osm.geojsonseq" "$C/buildings_osm.geojsonl" "$C/pois.geojsonl"
 
 # Country land polygon (from make_land.py output) + all OSM island polygons.
-if [ -f "data/build/land.geojsonl" ]; then
-  cat "data/build/land.geojsonl" "$C/islands.geojsonl" > "$C/land_all.geojsonl" 2>/dev/null || cp "data/build/land.geojsonl" "$C/land_all.geojsonl"
+if [ -f "data/build/land_country.geojsonl" ]; then
+  cat "data/build/land_country.geojsonl" "$C/islands.geojsonl" > "$C/land_all.geojsonl" 2>/dev/null || cp "data/build/land_country.geojsonl" "$C/land_all.geojsonl"
 fi
 
 echo "[5/6] tiles $(date +%T)"

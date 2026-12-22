@@ -16,19 +16,10 @@ elif [ -f "$B/buildings_ob.geojsonl" ]; then
   cp "$B/buildings_ob.geojsonl" "$B/buildings.geojsonl"
 fi
 
-# Merge Natural Earth land with OSM island polygons.
-if [ -f "$B/land.geojsonl" ] && [ -f "$B/islands.geojsonl" ]; then
-  cat "$B/land.geojsonl" "$B/islands.geojsonl" > "$B/land_all.geojsonl"
-elif [ -f "$B/land.geojsonl" ]; then
-  cp "$B/land.geojsonl" "$B/land_all.geojsonl"
-fi
-
 LAYERS=()
-for layer in buildings roads water waterway landuse places pois peaks land_all; do
+for layer in buildings roads water waterway landuse places pois peaks land ocean airport; do
   if [ -s "$B/$layer.geojsonl" ]; then
-    out_layer="$layer"
-    if [ "$layer" = "land_all" ]; then out_layer="land"; fi
-    LAYERS+=(-L "$out_layer:$B/$layer.geojsonl")
+    LAYERS+=(-L "$layer:$B/$layer.geojsonl")
   fi
 done
 

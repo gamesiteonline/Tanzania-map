@@ -21,6 +21,28 @@ const BUILDING_COLOR: unknown = [
   '#9e3f3a',
 ];
 
+// Glass tint for flagged landmark buildings (twin towers, terminals, ...).
+const LANDMARK_GLASS: unknown = [
+  'interpolate',
+  ['linear'],
+  ['coalesce', ['get', 'height'], 4],
+  16,
+  '#a8c9d8',
+  40,
+  '#7fb0c4',
+  80,
+  '#4d82a0',
+  110,
+  '#2f6076',
+];
+
+const BUILDING_COLOR_LM: unknown = [
+  'case',
+  ['==', ['coalesce', ['get', 'lm'], 0], 1],
+  LANDMARK_GLASS,
+  BUILDING_COLOR,
+];
+
 export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: string): StyleSpecification {
   const pmUrl = `pmtiles://${tileUrl}`;
   const countryPmUrl = `pmtiles://${countryUrl}`;
@@ -53,6 +75,10 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
         tileSize: 256,
         encoding: 'terrarium',
         maxzoom: 15,
+      },
+      plane: {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
       },
     },
     sky: {
@@ -96,6 +122,59 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
         source: 'tz',
         'source-layer': 'land',
         paint: { 'fill-color': '#eae4d6' },
+      },
+      {
+        id: 'ocean',
+        type: 'fill',
+        source: 'tz',
+        'source-layer': 'ocean',
+        paint: { 'fill-color': '#8ec3e4' },
+      },
+      {
+        id: 'airport-area',
+        type: 'fill',
+        source: 'tz',
+        'source-layer': 'airport',
+        minzoom: 11,
+        filter: ['==', ['get', 'shape'], 'area'],
+        paint: {
+          'fill-color': [
+            'match',
+            ['get', 'class'],
+            'runway',
+            '#3f4247',
+            'apron',
+            '#565a60',
+            'helipad',
+            '#4c5057',
+            '#565a60',
+          ],
+        },
+      },
+      {
+        id: 'airport-line',
+        type: 'line',
+        source: 'tz',
+        'source-layer': 'airport',
+        minzoom: 11,
+        filter: ['==', ['get', 'shape'], 'line'],
+        layout: { 'line-cap': 'butt', 'line-join': 'round' },
+        paint: {
+          'line-color': ['match', ['get', 'class'], 'runway', '#3f4247', '#5a5e64'],
+          'line-width': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            11,
+            ['match', ['get', 'class'], 'runway', 2, 0.8],
+            13,
+            ['match', ['get', 'class'], 'runway', 4, 1.6],
+            15,
+            ['match', ['get', 'class'], 'runway', 9, 3],
+            17,
+            ['match', ['get', 'class'], 'runway', 24, 8],
+          ],
+        },
       },
       {
         id: 'country-landuse',
@@ -347,7 +426,7 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
           'fill-extrusion-base': 0,
           'fill-extrusion-opacity': 0.94,
           'fill-extrusion-vertical-gradient': true,
-          'fill-extrusion-color': BUILDING_COLOR as never,
+          'fill-extrusion-color': BUILDING_COLOR_LM as never,
         },
       },
       {
@@ -361,7 +440,20 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
           'fill-extrusion-base': 0,
           'fill-extrusion-opacity': 0.94,
           'fill-extrusion-vertical-gradient': true,
-          'fill-extrusion-color': BUILDING_COLOR as never,
+          'fill-extrusion-color': BUILDING_COLOR_LM as never,
+        },
+      },
+      {
+        id: 'plane-3d',
+        type: 'fill-extrusion',
+        source: 'plane',
+        minzoom: 12.25,
+        paint: {
+          'fill-extrusion-height': ['get', 'h'],
+          'fill-extrusion-base': ['get', 'b'],
+          'fill-extrusion-color': ['get', 'c'],
+          'fill-extrusion-opacity': 1,
+          'fill-extrusion-vertical-gradient': false,
         },
       },
       {
@@ -411,6 +503,28 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
           'text-color': '#5a4633',
           'text-halo-color': 'rgba(255, 250, 240, 0.9)',
           'text-halo-width': 1.6,
+        },
+      },
+      {
+        id: 'landmark-labels',
+        type: 'symbol',
+        source: 'tz',
+        'source-layer': 'buildings',
+        minzoom: 14.4,
+        filter: ['==', ['coalesce', ['get', 'lm'], 0], 1],
+        layout: {
+          'text-field': ['coalesce', ['get', 'name'], ''],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 14.4, 10, 17, 13],
+          'text-anchor': 'bottom',
+          'text-offset': [0, 0.6],
+          'text-allow-overlap': false,
+          'text-padding': 4,
+        },
+        paint: {
+          'text-color': '#1f4e63',
+          'text-halo-color': 'rgba(255, 250, 240, 0.92)',
+          'text-halo-width': 1.5,
         },
       },
       {

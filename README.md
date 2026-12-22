@@ -94,6 +94,8 @@ bash pipeline/build_tiles.sh dar
 ```
 
 `pipeline/rebuild_osm.sh` re-runs steps 3–5 for Dar from the existing extract.
+`pipeline/build_country.sh` builds the country-wide low-zoom overview tiles
+(`public/tiles/tanzania.pmtiles`, zoom 4–11) used outside the detailed region tiles.
 
 ## Deploy (Cloudflare R2 + Pages)
 
@@ -123,5 +125,5 @@ npx wrangler pages deploy dist --project-name tanzania-3d-explorer
 - `src/regions.ts` — region registry + viewpoints.
 - `public/overview.geojson` — country-wide land, lakes and region labels.
 - `pipeline/` — data pipeline (OSM + Open Buildings → PMTiles).
-- `public/tiles/` — generated region PMTiles (gitignored).
+- `public/tiles/` — generated region PMTiles + country overview (gitignored).
 - `serve.mjs` — tiny static server with HTTP Range support for local previews.

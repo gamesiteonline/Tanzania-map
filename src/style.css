@@ -396,6 +396,7 @@ body {
   transform: rotate(var(--roll, 0deg));
   transform-origin: 50% 50%;
   filter: drop-shadow(0 10px 10px rgba(12, 24, 18, 0.45));
+  transition: opacity 0.45s ease;
   will-change: transform;
 }
 
@@ -404,6 +405,20 @@ body {
   width: 100%;
   height: 100%;
   animation: plane-bob 2.6s ease-in-out infinite;
+}
+
+.prop-blades {
+  transform-origin: 50px 10px;
+  animation: prop-spin 0.14s linear infinite;
+}
+
+@keyframes prop-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(180deg);
+  }
 }
 
 @keyframes plane-bob {
