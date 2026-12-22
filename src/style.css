@@ -383,6 +383,23 @@ body {
   color: #f6bd72;
 }
 
+#plane3d {
+  display: none;
+  position: fixed;
+  left: 50%;
+  top: 54%;
+  z-index: 5;
+  width: min(560px, 78vw);
+  height: min(560px, 78vw);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.plane-mode #plane3d {
+  display: block;
+}
+
 #plane-sprite {
   display: none;
   position: fixed;

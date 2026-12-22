@@ -1,4 +1,5 @@
-import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
+import type { Map as MlMap } from 'maplibre-gl';
+import { createPlane3D, type Plane3D } from './plane3d';
 
 export interface TourStop {
   name: string;
@@ -83,117 +84,6 @@ function zoomForAltitude(alt: number, latitude: number): number {
   return clamp(Math.log2((mpp0 * 90) / Math.max(alt, 40)), 3.5, 17.5);
 }
 
-/** Zoom at which the extruded 3D plane replaces the flat DOM sprite. */
-const PLANE3D_ZOOM = 12.25;
-
-interface PlanePart {
-  /** Outline in Cessna-sized metres, +x = right wing, +y = nose. */
-  pts: Array<[number, number]>;
-  /** Extrusion thickness in metres (before altitude scaling). */
-  lo: number;
-  hi: number;
-  color: string;
-}
-
-/**
- * Little tourist-plane parts (roughly a Cessna 172 seen from above).
- * Extruded thickness values are relative to the flight altitude `alt`.
- */
-function planeParts(propPhase: number): PlanePart[] {
-  const blade = 0.5 + 0.5 * Math.abs(Math.sin(propPhase));
-  const body = '#fbf6ea';
-  const accent = '#d9534f';
-  const glass = '#22435c';
-  const dark = '#262a2e';
-  return [
-    {
-      // fuselage, nose at +4.15 m, tail at -3.95 m
-      pts: [
-        [0, 4.15], [0.34, 3.75], [0.55, 2.3], [0.55, -2.3],
-        [0.36, -3.7], [0, -3.95], [-0.36, -3.7], [-0.55, -2.3],
-        [-0.55, 2.3], [-0.34, 3.75],
-      ],
-      lo: -0.6,
-      hi: 0.6,
-      color: body,
-    },
-    {
-      // main wing, one slab across both sides (low wing)
-      pts: [[-5.5, 1.0], [-5.5, 0.1], [5.5, 0.1], [5.5, 1.0]],
-      lo: -0.78,
-      hi: -0.45,
-      color: body,
-    },
-    { pts: [[-5.5, 1.0], [-5.5, 0.1], [-4.6, 0.1], [-4.6, 1.0]], lo: -0.79, hi: -0.44, color: accent },
-    { pts: [[4.6, 1.0], [4.6, 0.1], [5.5, 0.1], [5.5, 1.0]], lo: -0.79, hi: -0.44, color: accent },
-    {
-      // horizontal stabiliser
-      pts: [[-1.7, -3.0], [-1.7, -3.7], [1.7, -3.7], [1.7, -3.0]],
-      lo: -0.3,
-      hi: -0.05,
-      color: body,
-    },
-    {
-      // vertical fin, extruded above the tail
-      pts: [[-0.07, -3.95], [-0.07, -2.9], [0.07, -2.9], [0.07, -3.95]],
-      lo: 0.4,
-      hi: 1.55,
-      color: accent,
-    },
-    {
-      // cabin canopy
-      pts: [[-0.3, 2.45], [-0.3, 1.55], [0.3, 1.55], [0.3, 2.45]],
-      lo: 0.45,
-      hi: 0.95,
-      color: glass,
-    },
-    {
-      // spinning propeller blade at the nose
-      pts: [[-0.06, 4.0 + blade], [-0.06, 4.0 - blade], [0.06, 4.0 - blade], [0.06, 4.0 + blade]],
-      lo: -0.35,
-      hi: 0.35,
-      color: dark,
-    },
-  ];
-}
-
-/** Build the extruded plane FeatureCollection at a world position and heading. */
-function planeFeatures(
-  lng: number,
-  lat: number,
-  headingDeg: number,
-  alt: number,
-  aheadM: number,
-  scale: number,
-  propPhase: number,
-) {
-  const hRad = rad(headingDeg);
-  const cosH = Math.cos(hRad);
-  const sinH = Math.sin(hRad);
-  const mLat = 1 / 111320;
-  const mLng = 1 / (111320 * Math.max(0.1, Math.cos(rad(lat))));
-
-  const features = planeParts(propPhase).map((part) => {
-    const ring: Array<[number, number]> = part.pts.map(([x, y]) => {
-      // local metres → world metres, shifted 'ahead' along the flight path
-      const east = aheadM + (x * cosH + y * sinH) * scale;
-      const north = (-x * sinH + y * cosH) * scale;
-      return [lng + east * mLng, lat + north * mLat];
-    });
-    ring.push(ring[0]);
-    return {
-      type: 'Feature' as const,
-      geometry: { type: 'Polygon' as const, coordinates: [ring] },
-      properties: {
-        b: Math.max(0, alt + part.lo * scale),
-        h: Math.max(1, alt + part.hi * scale),
-        c: part.color,
-      },
-    };
-  });
-  return { type: 'FeatureCollection' as const, features };
-}
-
 const MANUAL_KEYS = new Set([
   'KeyW', 'KeyS', 'KeyA', 'KeyD',
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
@@ -237,6 +127,10 @@ export function createFlightController(map: MlMap, opts: FlightOptions): FlightC
   const toggleBtn = document.getElementById('plane-toggle') as HTMLButtonElement;
   const toggleLabel = document.getElementById('plane-toggle-label')!;
   const sprite = document.getElementById('plane-sprite')!;
+  const plane3d: Plane3D = createPlane3D(
+    document.getElementById('plane3d')!,
+    new URL('models/plane.glb', window.location.href).href,
+  );
   const badge = document.getElementById('flight-mode-badge')!;
   const stopEl = document.getElementById('flight-stop')!;
   const nextEl = document.getElementById('flight-next')!;
@@ -266,7 +160,6 @@ export function createFlightController(map: MlMap, opts: FlightOptions): FlightC
   let zoom = 13;
 
   const keys = new Set<string>();
-  let propPhase = 0;
   let savedView: { center: [number, number]; zoom: number; pitch: number; bearing: number } | null = null;
   let subtitleBefore = '';
   let lastTs = 0;
@@ -362,6 +255,7 @@ export function createFlightController(map: MlMap, opts: FlightOptions): FlightC
     toggleBtn.classList.add('is-active');
     toggleLabel.textContent = 'Exit plane';
     sprite.style.setProperty('--roll', '0deg');
+    plane3d.setVisible(true);
     updateHud();
   }
 
@@ -374,8 +268,7 @@ export function createFlightController(map: MlMap, opts: FlightOptions): FlightC
     toggleLabel.textContent = 'Plane mode';
     opts.subtitleEl.textContent = subtitleBefore;
     sprite.style.opacity = '';
-    const src = map.getSource('plane') as GeoJSONSource | undefined;
-    src?.setData({ type: 'FeatureCollection', features: [] });
+    plane3d.setVisible(false);
     for (const h of mapHandlers) h.enable();
     map.getCanvas().style.cursor = '';
     if (savedView) {
@@ -484,18 +377,12 @@ export function createFlightController(map: MlMap, opts: FlightOptions): FlightC
     });
     sprite.style.setProperty('--roll', `${bank.toFixed(1)}deg`);
 
-    // Extruded 3D tourist plane when close enough; DOM sprite when zoomed out.
-    const src = map.getSource('plane') as GeoJSONSource | undefined;
-    if (src) {
-      if (zoom >= PLANE3D_ZOOM) {
-        sprite.style.opacity = '0';
-        const scale = clamp(alt / 150, 1.2, 90);
-        const ahead = clamp(alt * Math.tan(rad(camPitch)) * 0.36, 40, 12000);
-        propPhase += dt * 60;
-        src.setData(planeFeatures(lng, lat, heading, alt, ahead, scale, propPhase) as never);
-      } else {
-        sprite.style.opacity = '1';
-      }
+    // Real GLB tourist plane (three.js overlay); DOM sprite as fallback.
+    if (plane3d.ready()) {
+      sprite.style.opacity = '0';
+      plane3d.update({ alt, bank, pitch, speed }, dt);
+    } else {
+      sprite.style.opacity = '1';
     }
   }
 

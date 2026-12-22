@@ -76,10 +76,6 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
         encoding: 'terrarium',
         maxzoom: 15,
       },
-      plane: {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      },
     },
     sky: {
       'sky-color': '#6fb0df',
@@ -142,12 +138,12 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
             'match',
             ['get', 'class'],
             'runway',
-            '#3f4247',
+            '#585c62',
             'apron',
-            '#565a60',
+            '#767b82',
             'helipad',
-            '#4c5057',
-            '#565a60',
+            '#63676e',
+            '#767b82',
           ],
         },
       },
@@ -160,7 +156,7 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
         filter: ['==', ['get', 'shape'], 'line'],
         layout: { 'line-cap': 'butt', 'line-join': 'round' },
         paint: {
-          'line-color': ['match', ['get', 'class'], 'runway', '#3f4247', '#5a5e64'],
+          'line-color': ['match', ['get', 'class'], 'runway', '#585c62', '#7a7f86'],
           'line-width': [
             'interpolate',
             ['linear'],
@@ -441,19 +437,6 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
           'fill-extrusion-opacity': 0.94,
           'fill-extrusion-vertical-gradient': true,
           'fill-extrusion-color': BUILDING_COLOR_LM as never,
-        },
-      },
-      {
-        id: 'plane-3d',
-        type: 'fill-extrusion',
-        source: 'plane',
-        minzoom: 12.25,
-        paint: {
-          'fill-extrusion-height': ['get', 'h'],
-          'fill-extrusion-base': ['get', 'b'],
-          'fill-extrusion-color': ['get', 'c'],
-          'fill-extrusion-opacity': 1,
-          'fill-extrusion-vertical-gradient': false,
         },
       },
       {
