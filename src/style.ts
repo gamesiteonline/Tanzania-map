@@ -43,6 +43,15 @@ const BUILDING_COLOR_LM: unknown = [
   BUILDING_COLOR,
 ];
 
+// Signature skyline towers (landmarks ≥ 40 m) get a real glass-facade
+// texture instead of a flat colour — see src/facade.ts.
+const TOWER_LM: unknown = [
+  'all',
+  ['==', ['coalesce', ['get', 'lm'], 0], 1],
+  ['>=', ['coalesce', ['get', 'height'], 0], 40],
+];
+const NOT_TOWER_LM: unknown = ['!', TOWER_LM];
+
 export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: string): StyleSpecification {
   const pmUrl = `pmtiles://${tileUrl}`;
   const countryPmUrl = `pmtiles://${countryUrl}`;
@@ -416,7 +425,7 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
         'source-layer': 'buildings',
         minzoom: 12.2,
         maxzoom: 14,
-        filter: ['>=', ['coalesce', ['get', 'levels'], 1], 3],
+        filter: ['all', ['>=', ['coalesce', ['get', 'levels'], 1], 3], NOT_TOWER_LM as never],
         paint: {
           'fill-extrusion-height': ['get', 'height'],
           'fill-extrusion-base': 0,
@@ -431,12 +440,48 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
         source: 'tz',
         'source-layer': 'buildings',
         minzoom: 14,
+        filter: NOT_TOWER_LM as never,
         paint: {
           'fill-extrusion-height': ['get', 'height'],
           'fill-extrusion-base': 0,
           'fill-extrusion-opacity': 0.94,
           'fill-extrusion-vertical-gradient': true,
           'fill-extrusion-color': BUILDING_COLOR_LM as never,
+        },
+      },
+      // Signature skyline towers: real glass-facade texture (src/facade.ts).
+      // Registered at runtime via map.addImage(), so if the image is ever
+      // missing MapLibre just skips the pattern and the towers vanish — the
+      // image is added on style.load, well before building tiles arrive.
+      {
+        id: 'towers-facade-tall',
+        type: 'fill-extrusion',
+        source: 'tz',
+        'source-layer': 'buildings',
+        minzoom: 12.2,
+        maxzoom: 14,
+        filter: TOWER_LM as never,
+        paint: {
+          'fill-extrusion-height': ['get', 'height'],
+          'fill-extrusion-base': 0,
+          'fill-extrusion-opacity': 0.97,
+          'fill-extrusion-vertical-gradient': true,
+          'fill-extrusion-pattern': 'tower-facade',
+        },
+      },
+      {
+        id: 'towers-facade',
+        type: 'fill-extrusion',
+        source: 'tz',
+        'source-layer': 'buildings',
+        minzoom: 14,
+        filter: TOWER_LM as never,
+        paint: {
+          'fill-extrusion-height': ['get', 'height'],
+          'fill-extrusion-base': 0,
+          'fill-extrusion-opacity': 0.97,
+          'fill-extrusion-vertical-gradient': true,
+          'fill-extrusion-pattern': 'tower-facade',
         },
       },
       {

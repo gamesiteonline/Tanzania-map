@@ -13,6 +13,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Protocol } from 'pmtiles';
 import { buildStyle } from './style';
+import { makeFacadeImage, FACADE_IMAGE_ID } from './facade';
 import { REGIONS, VIEWPOINTS, type Region } from './regions';
 import { createFlightController } from './flight';
 import './style.css';
@@ -104,7 +105,18 @@ function showBuildingPopup(feature: MapGeoJSONFeature, lngLat: LngLatLike) {
   popup.addTo(map);
 }
 
+// Register the facade texture at the earliest possible moment so the
+// towers-facade layers always have their pattern image available.
+map.once('style.load', () => {
+  if (!map.hasImage(FACADE_IMAGE_ID)) {
+    map.addImage(FACADE_IMAGE_ID, makeFacadeImage());
+  }
+});
+
 map.on('load', () => {
+  if (!map.hasImage(FACADE_IMAGE_ID)) {
+    map.addImage(FACADE_IMAGE_ID, makeFacadeImage());
+  }
   try {
     map.setTerrain({ source: 'terrain', exaggeration: 1.15 });
   } catch (err) {
@@ -147,6 +159,20 @@ map.on('click', 'buildings-3d-tall', (e) => {
   const f = e.features?.[0];
   if (f) showBuildingPopup(f, e.lngLat);
 });
+
+for (const id of ['towers-facade', 'towers-facade-tall']) {
+  map.on('click', id, (e) => {
+    if (flight.isActive()) return;
+    const f = e.features?.[0];
+    if (f) showBuildingPopup(f, e.lngLat);
+  });
+  map.on('mouseenter', id, () => {
+    map.getCanvas().style.cursor = 'pointer';
+  });
+  map.on('mouseleave', id, () => {
+    map.getCanvas().style.cursor = '';
+  });
+}
 
 map.on('mouseenter', 'buildings-3d', () => {
   map.getCanvas().style.cursor = 'pointer';

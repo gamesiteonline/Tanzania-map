@@ -81,10 +81,18 @@ ICONIC_KEYS = (
 )
 
 # Real-world height overrides (metres) for known Dar es Salaam landmarks,
-# matched case-insensitively against the OSM name tag.
+# matched case-insensitively against the OSM name tag. Most specific keys
+# first: the loop in process() breaks on the first match.
+# Value = (height_m, kind) or (height_m, kind, floors) when floors are known.
 ICONIC_HEIGHTS = {
-    "pspf": (102, "tower"),
-    "twin tower": (102, "tower"),
+    # PSPF Commercial Towers (CTBUH: 152.7 m, 35 floors) — OSM name is
+    # "Public Service Pension Fund", so the old "pspf" key never matched.
+    "public service pension fund": (152.7, "tower", 35),
+    "pspf": (152.7, "tower", 35),
+    "twin tower": (152.7, "tower", 35),
+    # Tanzania Ports Authority HQ "One Stop Centre" (157 m, 40 floors).
+    "tanzania ports authority": (157, "tower", 40),
+    "tpa one step": (157, "tower", 40),
     "mkapa": (105, "tower"),
     "pension tower": (105, "tower"),
     "mafao": (72, "tower"),
@@ -95,6 +103,13 @@ ICONIC_HEIGHTS = {
     "airport hotel": (40, "hotel"),
     "clock tower": (30, "tower"),
 }
+
+# Names that must never be treated as landmark towers (a school named after
+# a president is still a school — it was being boosted to 105 m).
+NON_LANDMARK_WORDS = (
+    "school", "secondary", "primary", "hospital", "clinic",
+    "church", "mosque", "shule",
+)
 
 POI_AMENITY = {
     "hospital": "health", "clinic": "health", "doctors": "health", "dentist": "health",
@@ -284,13 +299,23 @@ def main(src: str):
                 # ---- landmarks: boost real heights of named iconic towers ----
                 name_l = str(p["name"]).lower() if p.get("name") else ""
                 if name_l:
+                    # A school/hospital named after someone is not a tower.
                     is_tall = out["levels"] >= 5 or out["height"] >= 22
                     is_iconic = any(k in name_l for k in ICONIC_KEYS)
-                    if is_tall or is_iconic:
-                        for key, (h, kind) in ICONIC_HEIGHTS.items():
+                    is_named_tower = not any(w in name_l for w in NON_LANDMARK_WORDS)
+                    if (is_tall or is_iconic) and is_named_tower:
+                        for key, entry in ICONIC_HEIGHTS.items():
                             if key in name_l:
+                                h, kind = entry[0], entry[1]
+                                floors = entry[2] if len(entry) > 2 else None
                                 out["height"] = max(out["height"], h)
-                                out["levels"] = int(max(out["levels"], round(h / 3.1)))
+                                if floors:
+                                    # Known floor count: keep it (35 floors of
+                                    # glass offices is taller per floor than
+                                    # the 3.1 m residential default).
+                                    out["levels"] = int(max(out["levels"], floors))
+                                else:
+                                    out["levels"] = int(max(out["levels"], round(h / 3.1)))
                                 out["kind"] = kind
                                 break
                         if aw == "terminal":
