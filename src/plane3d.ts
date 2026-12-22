@@ -19,8 +19,12 @@ export interface Plane3D {
   dispose: () => void;
 }
 
-/** Orientation trim — the GLB's nose direction is corrected here. */
-const YAW_OFFSET = Math.PI; // model nose → away from camera
+/**
+ * Orientation trim — the GLB's nose is +z, and the overlay camera looks
+ * along +z, so no yaw is needed: the nose must point away from the camera,
+ * in the direction of travel.
+ */
+const YAW_OFFSET = 0;
 const PITCH_OFFSET = 0;
 const ROLL_OFFSET = 0;
 
