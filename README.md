@@ -53,6 +53,10 @@ node serve.mjs dist 4173
   `Esc` or **Exit** returns to orbit mode.
 - Long cruise legs are time-compressed and zoom out to a country view; near each
   stop the plane slows down for a scenic pass.
+- The aircraft itself is a real **GLB tourist-plane model** (single-engine light
+  aircraft, CC BY 4.0 from polyfork.dev) rendered by a transparent three.js
+  overlay in chase-cam view, with a spinning propeller, banking, pitch and bob.
+  When zoomed out far enough a flat top-down sprite takes over to save GPU.
 
 ## Build a region's tiles
 
@@ -122,6 +126,8 @@ npx wrangler pages deploy dist --project-name tanzania-3d-explorer
 - `src/style.ts` — 3D style (land, overview, water, roads, extruded buildings,
   labels, peaks, POIs, country overview region labels).
 - `src/flight.ts` — plane mode flight model, autopilot tour and flight HUD.
+- `src/plane3d.ts` — three.js overlay that renders `public/models/plane.glb`
+  (GLTFLoader) chasing the MapLibre camera; spinning propeller + attitude.
 - `src/regions.ts` — region registry + viewpoints.
 - `public/overview.geojson` — country-wide land, lakes and region labels.
 - `pipeline/` — data pipeline (OSM + Open Buildings → PMTiles).
