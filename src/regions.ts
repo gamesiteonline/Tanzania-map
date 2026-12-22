@@ -26,11 +26,12 @@ export const REGIONS: Region[] = [
     id: 'pwani',
     name: 'Pwani',
     blurb: 'Pwani Region · coastal mainland',
-    status: 'soon',
+    status: 'ready',
     center: [38.9, -6.9],
     zoom: 10.5,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/pwani.pmtiles',
   },
   {
     id: 'zanzibar',
