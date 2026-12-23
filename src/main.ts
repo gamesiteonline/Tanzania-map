@@ -13,6 +13,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Protocol } from 'pmtiles';
 import { buildStyle } from './style';
+import localTileFiles from 'virtual:local-tiles';
 import { makeFacadeImage, FACADE_IMAGE_ID } from './facade';
 import { REGIONS, VIEWPOINTS, type Region } from './regions';
 import { createFlightController } from './flight';
@@ -37,18 +38,33 @@ const viewNav = document.getElementById('view-nav')!;
 const DEFAULT_TILES_BASE = 'https://pub-b6fbaa064c6844618cbe99a0a2b42c1a.r2.dev';
 const TILES_BASE = ((import.meta.env.VITE_TILES_BASE as string | undefined) || DEFAULT_TILES_BASE).trim().replace(/\/+$/, '');
 
+// During `vite dev`, packs sitting in public/tiles are served straight from
+// disk (instant, Range-capable) instead of streaming from R2. Production
+// builds always use the bucket so the deployed bundle never points at files
+// that are stripped from dist.
+const LOCAL_TILE_FILES = new Set(localTileFiles);
+const LOCAL_TILES_BASE = new URL('tiles/', window.location.href).href;
+
+function useLocalTile(file: string): boolean {
+  return import.meta.env.DEV && LOCAL_TILE_FILES.has(file);
+}
+
 function tileUrl(region: Region): string {
   const rel = region.tiles!;
+  const file = rel.replace(/^tiles\//, '');
+  if (useLocalTile(file)) return `${LOCAL_TILES_BASE}${file}`;
   if (!TILES_BASE) return new URL(rel, window.location.href).href;
   // R2 objects are stored at the bucket root (dar.pmtiles, not tiles/dar.pmtiles).
-  return `${TILES_BASE}/${rel.replace(/^tiles\//, '')}`;
+  return `${TILES_BASE}/${file}`;
 }
 
 const initial = REGIONS.find((r) => r.status === 'ready') ?? REGIONS[0];
 const overviewUrl = new URL('overview.geojson', window.location.href).href;
-const countryUrl = TILES_BASE
-  ? `${TILES_BASE}/tanzania.pmtiles`
-  : new URL('tiles/tanzania.pmtiles', window.location.href).href;
+const countryUrl = useLocalTile('tanzania.pmtiles')
+  ? `${LOCAL_TILES_BASE}tanzania.pmtiles`
+  : TILES_BASE
+    ? `${TILES_BASE}/tanzania.pmtiles`
+    : new URL('tiles/tanzania.pmtiles', window.location.href).href;
 
 const map = new MlMap({
   container: 'map',
