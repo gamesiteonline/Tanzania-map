@@ -349,11 +349,12 @@ export const REGIONS: Region[] = [
     id: 'ruvuma',
     name: 'Ruvuma',
     blurb: 'Ruvuma Region · Songea & the southern border',
-    status: 'soon',
+    status: 'ready',
     center: [35.65, -10.68],
     zoom: 11.3,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/ruvuma.pmtiles',
   },
 ];
 
