@@ -213,11 +213,12 @@ export const REGIONS: Region[] = [
     id: 'simiyu',
     name: 'Simiyu',
     blurb: 'Simiyu Region · Bariadi plains',
-    status: 'soon',
+    status: 'ready',
     center: [33.8, -2.8],
     zoom: 11,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/simiyu.pmtiles',
   },
   // ---- Western & Central ----
   {
