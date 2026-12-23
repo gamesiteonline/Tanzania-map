@@ -38,11 +38,12 @@ export const REGIONS: Region[] = [
     id: 'tanga',
     name: 'Tanga',
     blurb: 'Tanga Region · port city & Usambara coast',
-    status: 'soon',
+    status: 'ready',
     center: [39.1, -5.07],
     zoom: 11.5,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/tanga.pmtiles',
   },
   {
     id: 'lindi',

@@ -80,8 +80,23 @@ fi
 if [ ! -s "public/tiles/$REGION.pmtiles" ]; then
   echo "=== land/ocean $(date +%T)"
   rm -f "$B/land.geojsonl" "$B/ocean.geojsonl"
-  # shellcheck disable=SC2046
-  "$PY" pipeline/make_region_land.py "$REGION" $(get_bbox | tr ',' ' ') 2>&1 | tail -3
+  if echo " tanga lindi mtwara " | grep -q " $REGION "; then
+    # Coastal packs need an accurate coastline + sea polygon from OSM land polygons.
+    # shellcheck disable=SC2046
+    "$PY" pipeline/make_region_land.py "$REGION" $(get_bbox | tr ',' ' ') 2>&1 | tail -3
+  else
+    # Inland packs: land fills the whole bbox, no ocean layer.
+    "$PY" - "$REGION" <<'PY'
+import json, sys
+from pathlib import Path
+sys.path.insert(0, "pipeline")
+from common import REGIONS
+min_lon, min_lat, max_lon, max_lat = REGIONS[sys.argv[1]]["bbox"]
+ring = [[min_lon, min_lat], [max_lon, min_lat], [max_lon, max_lat], [min_lon, max_lat], [min_lon, min_lat]]
+feat = {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [ring]}, "properties": {"class": "land"}}
+Path("data/build/land.geojsonl").write_text(json.dumps(feat, separators=(",", ":")) + "\n", encoding="utf-8")
+PY
+  fi
   echo "=== build_tiles $(date +%T)"
   bash pipeline/build_tiles.sh "$REGION" 2>&1 | tail -25
   rm -f "$B/$REGION.mbtiles"
