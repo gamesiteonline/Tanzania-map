@@ -221,11 +221,12 @@ export const REGIONS: Region[] = [
     id: 'kigoma',
     name: 'Kigoma',
     blurb: 'Kigoma Region · Lake Tanganyika & Gombe',
-    status: 'soon',
+    status: 'ready',
     center: [29.63, -4.88],
     zoom: 11.5,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/kigoma.pmtiles',
   },
   {
     id: 'tabora',
