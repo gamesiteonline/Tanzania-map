@@ -294,11 +294,12 @@ export const REGIONS: Region[] = [
     id: 'iringa',
     name: 'Iringa',
     blurb: 'Iringa Region · southern highlands',
-    status: 'soon',
+    status: 'ready',
     center: [35.7, -7.77],
     zoom: 11.3,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/iringa.pmtiles',
   },
   {
     id: 'mbeya',
