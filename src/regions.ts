@@ -231,11 +231,12 @@ export const REGIONS: Region[] = [
     id: 'tabora',
     name: 'Tabora',
     blurb: 'Tabora Region · central plateau & miombo woodland',
-    status: 'soon',
+    status: 'ready',
     center: [32.8, -5.02],
     zoom: 11.2,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/tabora.pmtiles',
   },
   {
     id: 'singida',
