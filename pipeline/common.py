@@ -60,9 +60,14 @@ REGIONS = {
         "center": (31.60, -2.20),
     },
     "shinyanga": {
-        "name": "Shinyanga & Simiyu",
-        "bbox": (31.90, -4.15, 34.95, -2.30),
-        "center": (33.20, -3.25),
+        "name": "Shinyanga",
+        "bbox": (31.90, -4.15, 33.50, -2.30),
+        "center": (33.00, -3.55),
+    },
+    "simiyu": {
+        "name": "Simiyu",
+        "bbox": (33.40, -4.15, 34.95, -2.30),
+        "center": (33.95, -2.85),
     },
     "mwanza": {
         "name": "Mwanza & Mara",
