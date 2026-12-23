@@ -1,9 +1,15 @@
 # Tanzania 3D Explorer
 
-An explorable 3D map of Tanzania — starting with **Dar es Salaam** — with extruded
-buildings, roads, water, labels, POIs and terrain, streamed as PMTiles and rendered
-with MapLibre GL JS. A **plane mode** lets you fly the whole country on autopilot
-or by hand.
+An explorable 3D map of Tanzania **covering all 31 administrative regions**
+(26 mainland regions + 5 Zanzibar regions), with extruded buildings, roads,
+water, labels, POIs and terrain, streamed as PMTiles and rendered with
+MapLibre GL JS. A **plane mode** lets you fly the whole country on autopilot or
+by hand.
+
+Coverage is delivered as 21 regional tile packs: 15 packs cover a single region
+and 6 packs cover a pair of neighbouring regions (Arusha & Kilimanjaro,
+Singida & Manyara, Kagera & Geita, Mwanza & Mara, Katavi & Rukwa, Mbeya & Songwe).
+The region picker in the UI lists all 31 regions and maps each to its covering pack.
 
 Data mix:
 - **OpenStreetMap** — roads, places & POIs, water, landuse, islands, peaks, and mapped
@@ -40,8 +46,9 @@ node serve.mjs dist 4173
 **Orbit mode**
 - Drag to pan/orbit, right-drag to rotate & tilt, scroll to zoom.
 - Click any building for height, levels, type and data source.
-- Region chips switch regions (Dar es Salaam, Pwani, Zanzibar, Morogoro, Dodoma,
-  Arusha & Kilimanjaro); *Jump to* viewpoints fly to Dar es Salaam highlights.
+- Click the **region picker** (shows the current region name) to open the panel
+  with all 31 administrative regions; picking one switches the tile pack and flies
+  there. *Jump to* viewpoints fly to Dar es Salaam highlights.
 
 **Plane mode** (press `P` or click **Plane mode**)
 - Starts over Dar es Salaam on a grand-loop autopilot tour of Tanzania:
@@ -58,9 +65,10 @@ node serve.mjs dist 4173
   overlay in chase-cam view, with a spinning propeller, banking, pitch and bob.
   When zoomed out far enough a flat top-down sprite takes over to save GPU.
 
-## Build a region's tiles
+## Build region tiles
 
-Everything runs natively on Linux (tested on Ubuntu 24.04, 8 GB RAM):
+Everything runs natively on Linux (tested on Ubuntu 24.04 and on a 2-core /
+8 GB GitHub Codespace):
 
 ```bash
 # 1. Toolchain
@@ -69,44 +77,78 @@ python3 -m venv ~/.venvs/tz && ~/.venvs/tz/bin/pip install s2sphere shapely pand
 # pmtiles CLI: download a release binary from github.com/protomaps/go-pmtiles
 # into ~/.local/bin/pmtiles
 
-# 2. Fetch (example: Dar es Salaam bbox)
+# 2. Fetch country data
 mkdir -p data/raw data/ob data/build public/tiles
-curl -L -o data/raw/tanzania.osm.pbf https://download.geofabrik.de/africa/tanzania-latest.osm.pbf
-# Open Buildings S2 level-6 tiles covering the bbox (1859, 185b, 185d, 185f for Dar):
+curl -L -o data/raw/countries.geojson https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson
+curl -L -o data/build/tanzania.osm.pbf https://download.geofabrik.de/africa/tanzania-latest.osm.pbf
+# Open Buildings S2 level-6 tiles covering Tanzania (58 tiles, ~2.6 GB):
+# tokens = level-6 S2 cells intersecting the Tanzania polygon (see pipeline/README)
 BASE=https://storage.googleapis.com/open-buildings-data/v3/polygons_s2_level_6_gzip_no_header
-for t in 1859 185b 185d 185f; do
+for t in <tokens...>; do
   curl -L -o data/ob/${t}_buildings.csv.gz $BASE/${t}_buildings.csv.gz
 done
+# Land polygons for coastal packs (Natural Earth 1:10m, split at antimeridian):
+# https://naciscdn.org/naturalearth/10m/physical/ne_10m_land.zip -> data/land/land-polygons-split-4326/
 
-# 3. Extract + export OSM layers
-osmium extract -b 38.62,-7.30,39.58,-6.50 -o data/build/dar.osm.pbf data/raw/tanzania.osm.pbf
-osmium tags-filter data/build/dar.osm.pbf \
-  w/building,highway,waterway,water,natural,landuse,leisure,place,amenity,shop,tourism,historic,healthcare,office,man_made \
-  n/place,natural,amenity,shop,tourism,historic,healthcare,office,leisure,railway,public_transport \
-  r/building,waterway,natural,landuse,leisure,place,amenity,shop,tourism,historic,healthcare,office \
-  -o data/build/dar.filtered.osm.pbf
-osmium export data/build/dar.filtered.osm.pbf -f geojsonseq -o data/build/dar.osm.geojsonseq
-
-# 4. Process
-~/.venvs/tz/bin/python pipeline/process_osm.py data/build/dar.osm.geojsonseq
-~/.venvs/tz/bin/python pipeline/process_ob.py dar
-curl -L -o data/raw/countries.geojson https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson
-~/.venvs/tz/bin/python pipeline/make_land.py
-
-# 5. Tiles (needs pmtiles CLI in ~/.local/bin)
-bash pipeline/build_tiles.sh dar
+# 3. Build one pack end-to-end (resumable; skips finished stages)
+bash pipeline/build_pack.sh dar
 ```
 
-`pipeline/rebuild_osm.sh` re-runs steps 3–5 for Dar from the existing extract.
+`pipeline/common.py` holds the bounding box and centre for every pack id:
+`dar`, `pwani`, `zanzibar`, `morogoro`, `dodoma`, `arusha`, `tanga`, `singida`,
+`tabora`, `kigoma`, `lake`, `shinyanga`, `simiyu`, `mwanza`, `katavi`, `mbeya`,
+`iringa`, `njombe`, `ruvuma`, `lindi`, `mtwara`.
+
+What `build_pack.sh <pack>` does:
+
+1. **Low-memory OSM extract** — `osmium extract` memory scales with the highest
+   node ID in its input, not the bbox size, so a direct `complete_ways` extract
+   from the 675 MB country file can OOM on small machines. Instead it makes a
+   padded (~0.6°) `--strategy=simple` extract, runs `osmium renumber` on that,
+   then runs a cheap `--strategy=complete_ways` extract on the renumbered file.
+2. **Filter + export** — `osmium tags-filter` keeps buildings, roads, waterways,
+   water, landuse, places, POIs, peaks, tourism, historic, healthcare, office,
+   man_made, aeroway and islands, exported to GeoJSONSeq.
+3. **`process_osm.py`** — 4-way sharded over the GeoJSONSeq (optional output dir
+   arg), merged into `buildings_osm/roads/water/waterway/landuse/places/pois/
+   peaks/islands/airport` GeoJSONL layers.
+4. **`process_ob.py <pack>`** — reads only Open Buildings tiles whose S2 bounds
+   touch the pack bbox (`s2sphere`), keeps footprints in bbox with confidence
+   ≥ 0.70 and area filters, and drops candidates that duplicate OSM footprints.
+5. **Land / ocean layers** — coastal packs (`tanga`, `lindi`, `mtwara`) run
+   `make_region_land.py <pack> <bbox>` against the Natural Earth land polygons
+   (accurate coastline + sea polygon); inland packs get a simple bbox land fill.
+6. **Tiles** — `build_tiles.sh` merges `buildings_osm` + `buildings_ob` into
+   `buildings` and runs tippecanoe (zoom 6–15, `--drop-densest-as-needed`,
+   `--simplify-only-low-zooms`), then converts the MBTiles to
+   `public/tiles/<pack>.pmtiles` with the `pmtiles` CLI.
+
+Coastal and island regions: `zanzibar` pack covers all 5 Zanzibar regions
+(Unguja Urban/West, Unguja North, Unguja South, Pemba North, Pemba South).
+
 `pipeline/build_country.sh` builds the country-wide low-zoom overview tiles
-(`public/tiles/tanzania.pmtiles`, zoom 4–11) used outside the detailed region tiles.
+(`public/tiles/tanzania.pmtiles`, zoom 4–11) used outside the detailed region
+tiles. `pipeline/make_land.py` builds that overview's land/lakes/labels.
+
+### Notes
+
+- **R2 upload size limit**: `wrangler r2 object put` rejects single objects over
+  roughly 315 MB (`r2 object upload too large`). Keep each pack under that; the
+  combined Shinyanga & Simiyu pack was split into `shinyanga` and `simiyu` packs
+  for that reason.
+- **Resumability**: `build_pack.sh` marks finished stages with
+  `.data/build/.<pack>_osm.done` and `.<pack>_ob.done` markers, so re-running after
+  an interrupted session skips completed work. Intermediate extracts and shards
+  are cleaned up; the OSM/OB GeoJSONL layers are overwritten per pack.
+- **Build time**: roughly 15–25 minutes per pack on a 2-core / 8 GB machine
+  (biggest packs like `lake`, `mwanza`, `shinyanga` are slower in tippecanoe).
 
 ## Deploy (Cloudflare R2 + Pages)
 
-The app reads tiles from `public/tiles/` by default. For production, put the PMTiles
-at the root of an R2 bucket (e.g. `dar.pmtiles`) and build with `VITE_TILES_BASE`
-pointing at the bucket's public URL (defaults to the public `tanzania-tiles` bucket
-when unset):
+The app reads tiles from `public/tiles/` by default. For production, put each
+PMTiles at the root of an R2 bucket (e.g. `dar.pmtiles`) and build with
+`VITE_TILES_BASE` pointing at the bucket's public URL (defaults to the public
+`tanzania-tiles` bucket when unset):
 
 ```bash
 # One-time: authenticate with OAuth (never paste credentials into chat)
@@ -117,6 +159,8 @@ npx wrangler r2 bucket create tanzania-tiles
 # --remote is REQUIRED: without it wrangler uploads to a local emulated bucket!
 npx wrangler r2 object put tanzania-tiles/dar.pmtiles \
   --file public/tiles/dar.pmtiles --content-type application/octet-stream --remote
+# verify range + CORS from the public bucket URL
+curl -sI -r 0-99 https://pub-b6fbaa064c6844618cbe99a0a2b42c1a.r2.dev/dar.pmtiles
 
 # Pages build + deploy (dist/tiles must be removed: Pages rejects files >25 MiB)
 npm run deploy
@@ -130,8 +174,12 @@ npm run deploy
 - `src/flight.ts` — plane mode flight model, autopilot tour and flight HUD.
 - `src/plane3d.ts` — three.js overlay that renders `public/models/plane.glb`
   (GLTFLoader) chasing the MapLibre camera; spinning propeller + attitude.
-- `src/regions.ts` — region registry + viewpoints.
+- `src/regions.ts` — all 31 administrative regions (centre, zoom, blurb, covering
+  tile pack) + Dar es Salaam viewpoints.
 - `public/overview.geojson` — country-wide land, lakes and region labels.
-- `pipeline/` — data pipeline (OSM + Open Buildings → PMTiles).
+- `pipeline/` — data pipeline (OSM + Open Buildings → PMTiles); `build_pack.sh`
+  drives one pack end-to-end, `common.py` lists every pack bbox, `process_ob.py`
+  filters Open Buildings tiles by S2 bounds, `make_region_land.py` makes
+  land/ocean layers for coastal packs.
 - `public/tiles/` — generated region PMTiles + country overview (gitignored).
 - `serve.mjs` — tiny static server with HTTP Range support for local previews.
