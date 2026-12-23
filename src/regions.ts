@@ -202,11 +202,12 @@ export const REGIONS: Region[] = [
     id: 'shinyanga',
     name: 'Shinyanga',
     blurb: 'Shinyanga Region · diamond country',
-    status: 'soon',
+    status: 'ready',
     center: [33.43, -3.66],
     zoom: 11.3,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/shinyanga.pmtiles',
   },
   {
     id: 'simiyu',
