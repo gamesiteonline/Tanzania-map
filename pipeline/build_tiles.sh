@@ -34,5 +34,5 @@ tippecanoe \
 
 rm -f "public/tiles/$REGION.pmtiles"
 "$PMTILES" convert "$B/$REGION.mbtiles" "public/tiles/$REGION.pmtiles"
-"$PMTILES" show "public/tiles/$REGION.pmtiles" | head -20
+"$PMTILES" show "public/tiles/$REGION.pmtiles" | head -20 || true
 ls -lh "public/tiles/$REGION.pmtiles"

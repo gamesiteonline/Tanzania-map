@@ -148,11 +148,12 @@ export const REGIONS: Region[] = [
     id: 'manyara',
     name: 'Manyara',
     blurb: 'Manyara Region · Rift Valley lakes & Tarangire',
-    status: 'soon',
+    status: 'ready',
     center: [35.75, -4.22],
     zoom: 11.2,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/singida.pmtiles',
   },
   // ---- Lake ----
   {
@@ -240,11 +241,12 @@ export const REGIONS: Region[] = [
     id: 'singida',
     name: 'Singida',
     blurb: 'Singida Region · central plateau & lakes',
-    status: 'soon',
+    status: 'ready',
     center: [34.8, -4.82],
     zoom: 11.3,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/singida.pmtiles',
   },
   {
     id: 'dodoma',
