@@ -338,11 +338,12 @@ export const REGIONS: Region[] = [
     id: 'njombe',
     name: 'Njombe',
     blurb: 'Njombe Region · tea & pine highlands',
-    status: 'soon',
+    status: 'ready',
     center: [34.77, -9.33],
     zoom: 11.5,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/njombe.pmtiles',
   },
   {
     id: 'ruvuma',
