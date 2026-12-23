@@ -26,6 +26,8 @@ const loadingEl = document.getElementById('loading')!;
 const loadingDetail = document.getElementById('loading-detail')!;
 const subtitleEl = document.getElementById('region-subtitle')!;
 const regionNav = document.getElementById('region-nav')!;
+const regionToggle = document.getElementById('region-toggle') as HTMLButtonElement;
+const regionToggleLabel = document.getElementById('region-toggle-label')!;
 const viewNav = document.getElementById('view-nav')!;
 
 // Base for tiles stored in object storage (e.g. Cloudflare R2).
@@ -159,38 +161,69 @@ map.on('mouseleave', 'buildings-3d', () => {
   map.getCanvas().style.cursor = '';
 });
 
+let currentRegionId = initial.id;
+
+function setRegionPanel(open: boolean) {
+  regionNav.hidden = !open;
+  regionToggle.setAttribute('aria-expanded', String(open));
+  regionToggle.classList.toggle('is-active', open);
+}
+
+function selectRegion(region: Region) {
+  if (region.status !== 'ready') return;
+  currentRegionId = region.id;
+  subtitleEl.textContent = region.blurb;
+  regionToggleLabel.textContent = region.name;
+  for (const el of regionNav.querySelectorAll<HTMLButtonElement>('.chip')) {
+    el.classList.toggle('is-active', el.dataset.regionId === region.id);
+  }
+  // Switch the region tiles source before flying to the new center,
+  // otherwise the map keeps rendering the previous region's tiles.
+  const pmUrl = `pmtiles://${tileUrl(region)}`;
+  const src = map.getSource('tz') as { setUrl?: (url: string) => void };
+  src.setUrl?.(pmUrl);
+  map.flyTo({
+    center: region.center,
+    zoom: region.zoom,
+    pitch: region.pitch,
+    bearing: region.bearing,
+    speed: 0.8,
+    curve: 1.4,
+    essential: true,
+  });
+}
+
 function renderRegionNav() {
   regionNav.innerHTML = '';
   for (const region of REGIONS) {
     const btn = document.createElement('button');
-    btn.className = `chip${region.status === 'ready' ? ' chip-ready' : ''}`;
+    btn.className = `chip${region.status === 'ready' ? ' chip-ready' : ''}${
+      region.id === currentRegionId ? ' is-active' : ''
+    }`;
     btn.type = 'button';
     btn.disabled = region.status !== 'ready';
     btn.title = region.blurb;
+    btn.dataset.regionId = region.id;
     btn.innerHTML = `<span class="chip-dot"></span>${esc(region.name)}${
       region.status === 'ready' ? '' : '<span class="chip-badge">soon</span>'
     }`;
     btn.addEventListener('click', () => {
-      if (region.status !== 'ready') return;
-      subtitleEl.textContent = region.blurb;
-      // Switch the region tiles source before flying to the new center,
-      // otherwise the map keeps rendering the previous region's tiles.
-      const pmUrl = `pmtiles://${tileUrl(region)}`;
-      const src = map.getSource('tz') as { setUrl?: (url: string) => void };
-      src.setUrl?.(pmUrl);
-      map.flyTo({
-        center: region.center,
-        zoom: region.zoom,
-        pitch: region.pitch,
-        bearing: region.bearing,
-        speed: 0.8,
-        curve: 1.4,
-        essential: true,
-      });
+      selectRegion(region);
+      setRegionPanel(false);
     });
     regionNav.appendChild(btn);
   }
 }
+
+regionToggle.addEventListener('click', () => setRegionPanel(regionNav.hasAttribute('hidden')));
+document.addEventListener('click', (e) => {
+  if (regionNav.hasAttribute('hidden')) return;
+  const t = e.target as Node;
+  if (!regionNav.contains(t) && !regionToggle.contains(t)) setRegionPanel(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !regionNav.hasAttribute('hidden')) setRegionPanel(false);
+});
 
 function renderViewNav() {
   viewNav.innerHTML = '';
@@ -217,6 +250,7 @@ function renderViewNav() {
 renderRegionNav();
 renderViewNav();
 subtitleEl.textContent = initial.blurb;
+regionToggleLabel.textContent = initial.name;
 
 // Expose for debugging in the console.
 const dbg = window as unknown as { __map?: MlMap; __flight?: ReturnType<typeof createFlightController> };

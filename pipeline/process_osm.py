@@ -198,9 +198,11 @@ def props_of(feature):
     return p
 
 
-def main(src: str):
+def main(src: str, out_dir: str | None = None):
     counts = Counter()
-    outs = {name: open(BUILD / f"{name}.geojsonl", "w", encoding="utf-8") for name in
+    out_root = Path(out_dir) if out_dir else BUILD
+    out_root.mkdir(parents=True, exist_ok=True)
+    outs = {name: open(out_root / f"{name}.geojsonl", "w", encoding="utf-8") for name in
             ["buildings_osm", "roads", "water", "waterway", "landuse", "places",
              "pois", "peaks", "islands", "airport"]}
 
@@ -387,4 +389,5 @@ def main(src: str):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else str(BUILD / "dar.osm.geojsonseq"))
+    main(sys.argv[1] if len(sys.argv) > 1 else str(BUILD / "dar.osm.geojsonseq"),
+         sys.argv[2] if len(sys.argv) > 2 else None)

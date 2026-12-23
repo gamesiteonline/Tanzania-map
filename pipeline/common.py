@@ -34,6 +34,76 @@ REGIONS = {
         "bbox": (34.75, -4.55, 37.95, -1.90),
         "center": (36.70, -3.30),
     },
+    "tanga": {
+        "name": "Tanga",
+        "bbox": (36.70, -6.75, 39.30, -4.25),
+        "center": (39.10, -5.07),
+    },
+    "singida": {
+        "name": "Singida & Manyara",
+        "bbox": (33.80, -6.70, 37.30, -4.50),
+        "center": (34.80, -5.10),
+    },
+    "tabora": {
+        "name": "Tabora",
+        "bbox": (31.00, -6.90, 34.20, -4.00),
+        "center": (32.80, -5.02),
+    },
+    "kigoma": {
+        "name": "Kigoma",
+        "bbox": (29.20, -6.90, 31.30, -2.80),
+        "center": (29.63, -4.88),
+    },
+    "lake": {
+        "name": "Kagera & Geita",
+        "bbox": (30.50, -3.40, 32.95, -1.00),
+        "center": (31.60, -2.20),
+    },
+    "shinyanga": {
+        "name": "Shinyanga & Simiyu",
+        "bbox": (31.90, -4.15, 34.95, -2.30),
+        "center": (33.20, -3.25),
+    },
+    "mwanza": {
+        "name": "Mwanza & Mara",
+        "bbox": (32.30, -2.80, 35.10, -1.00),
+        "center": (33.40, -1.95),
+    },
+    "katavi": {
+        "name": "Katavi & Rukwa",
+        "bbox": (30.40, -9.30, 32.95, -6.80),
+        "center": (31.55, -7.90),
+    },
+    "mbeya": {
+        "name": "Mbeya & Songwe",
+        "bbox": (32.40, -9.70, 34.40, -7.00),
+        "center": (33.40, -8.60),
+    },
+    "iringa": {
+        "name": "Iringa",
+        "bbox": (34.00, -9.20, 36.20, -6.80),
+        "center": (35.50, -7.70),
+    },
+    "njombe": {
+        "name": "Njombe",
+        "bbox": (34.00, -10.70, 35.80, -8.80),
+        "center": (34.80, -9.60),
+    },
+    "ruvuma": {
+        "name": "Ruvuma",
+        "bbox": (34.50, -11.90, 37.30, -9.20),
+        "center": (35.65, -10.50),
+    },
+    "lindi": {
+        "name": "Lindi",
+        "bbox": (36.20, -11.00, 39.85, -8.00),
+        "center": (38.20, -9.60),
+    },
+    "mtwara": {
+        "name": "Mtwara",
+        "bbox": (38.60, -11.85, 40.65, -9.60),
+        "center": (39.60, -10.60),
+    },
 }
 
 

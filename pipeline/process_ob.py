@@ -40,6 +40,39 @@ def load_osm_buildings():
     return geoms
 
 
+def tile_bbox(name: str):
+    """Lat/lon bounding box of an S2 level-6 Open Buildings tile (or None)."""
+    token = name.split("_")[0]
+    try:
+        import math
+        import s2sphere
+
+        cid = s2sphere.CellId.from_token(token).parent(6)
+        b = s2sphere.Cell(cid).get_rect_bound()
+        return (
+            math.degrees(b.lng().lo()),
+            math.degrees(b.lat().lo()),
+            math.degrees(b.lng().hi()),
+            math.degrees(b.lat().hi()),
+        )
+    except Exception:
+        return None
+
+
+def tile_touches(name: str, bbox) -> bool:
+    tb = tile_bbox(name)
+    if tb is None:
+        return True
+    min_lon, min_lat, max_lon, max_lat = bbox
+    pad = 0.02
+    return not (
+        tb[2] < min_lon - pad
+        or tb[0] > max_lon + pad
+        or tb[3] < min_lat - pad
+        or tb[1] > max_lat + pad
+    )
+
+
 def main(region: str = "dar"):
     bbox = REGIONS[region]["bbox"]
     min_lon, min_lat, max_lon, max_lat = bbox
@@ -52,8 +85,8 @@ def main(region: str = "dar"):
     n_read = n_bbox = n_conf = n_area = n_dup = n_out = 0
     t0 = time.time()
 
-    files = sorted(OB_DIR.glob("*_buildings.csv.gz"))
-    print("OB files:", [f.name for f in files])
+    files = sorted(fp for fp in OB_DIR.glob("*_buildings.csv.gz") if tile_touches(fp.name, bbox))
+    print("OB files:", [f.name for f in files], flush=True)
     for fp in files:
         with gzip.open(fp, "rt", encoding="utf-8", newline="") as gz:
             reader = csv.reader(gz)

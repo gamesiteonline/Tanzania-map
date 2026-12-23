@@ -42,7 +42,12 @@
           <p id="region-subtitle">Dar es Salaam Region · buildings, roads &amp; terrain</p>
         </div>
       </div>
-      <nav id="region-nav" class="chips" aria-label="Regions"></nav>
+      <button id="region-toggle" class="chip chip-region-toggle" type="button" aria-expanded="false" aria-controls="region-nav" title="Switch region">
+        <span class="chip-dot"></span>
+        <span id="region-toggle-label">Regions</span>
+        <span class="chip-caret" aria-hidden="true">▾</span>
+      </button>
+      <nav id="region-nav" class="chips chips-panel" aria-label="Regions" hidden></nav>
       <button id="plane-toggle" class="chip chip-plane" type="button" title="Fly over Tanzania (P)">
         <span class="plane-glyph" aria-hidden="true">✈</span>
         <span id="plane-toggle-label">Plane mode</span>
