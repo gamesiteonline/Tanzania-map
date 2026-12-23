@@ -271,11 +271,12 @@ export const REGIONS: Region[] = [
     id: 'katavi',
     name: 'Katavi',
     blurb: 'Katavi Region · Mpanda & Katavi wilderness',
-    status: 'soon',
+    status: 'ready',
     center: [31.07, -6.35],
     zoom: 11,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/katavi.pmtiles',
   },
   // ---- Southern Highlands ----
   {
@@ -323,11 +324,12 @@ export const REGIONS: Region[] = [
     id: 'rukwa',
     name: 'Rukwa',
     blurb: 'Rukwa Region · Sumbawanga & Lake Rukwa',
-    status: 'soon',
+    status: 'ready',
     center: [31.62, -8.0],
     zoom: 11,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/katavi.pmtiles',
   },
   {
     id: 'njombe',
