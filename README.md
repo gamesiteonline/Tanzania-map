@@ -40,8 +40,8 @@ node serve.mjs dist 4173
 **Orbit mode**
 - Drag to pan/orbit, right-drag to rotate & tilt, scroll to zoom.
 - Click any building for height, levels, type and data source.
-- Region chips switch regions (more regions coming soon); *Jump to* viewpoints
-  fly to Dar es Salaam highlights.
+- Region chips switch regions (Dar es Salaam, Pwani, Zanzibar, Morogoro, Dodoma,
+  Arusha & Kilimanjaro); *Jump to* viewpoints fly to Dar es Salaam highlights.
 
 **Plane mode** (press `P` or click **Plane mode**)
 - Starts over Dar es Salaam on a grand-loop autopilot tour of Tanzania:

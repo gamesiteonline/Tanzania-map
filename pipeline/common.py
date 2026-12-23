@@ -24,6 +24,16 @@ REGIONS = {
         "bbox": (35.20, -6.80, 36.40, -5.90),
         "center": (35.74, -6.17),
     },
+    "morogoro": {
+        "name": "Morogoro",
+        "bbox": (35.75, -10.00, 38.95, -5.85),
+        "center": (37.66, -6.82),
+    },
+    "arusha": {
+        "name": "Arusha & Kilimanjaro",
+        "bbox": (34.75, -4.55, 37.95, -1.90),
+        "center": (36.70, -3.30),
+    },
 }
 
 

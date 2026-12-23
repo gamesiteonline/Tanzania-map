@@ -48,11 +48,12 @@ export const REGIONS: Region[] = [
     id: 'morogoro',
     name: 'Morogoro',
     blurb: 'Morogoro Region · highlands & plains',
-    status: 'soon',
+    status: 'ready',
     center: [37.66, -6.82],
     zoom: 9.5,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/morogoro.pmtiles',
   },
   {
     id: 'dodoma',
@@ -69,11 +70,12 @@ export const REGIONS: Region[] = [
     id: 'arusha',
     name: 'Arusha & Kilimanjaro',
     blurb: 'Northern circuit · mountains',
-    status: 'soon',
+    status: 'ready',
     center: [36.7, -3.3],
     zoom: 9,
     pitch: 60,
     bearing: 0,
+    tiles: 'tiles/arusha.pmtiles',
   },
 ];
 
