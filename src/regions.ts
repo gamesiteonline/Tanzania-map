@@ -49,11 +49,12 @@ export const REGIONS: Region[] = [
     id: 'lindi',
     name: 'Lindi',
     blurb: 'Lindi Region · southern coast & Lindi Bay',
-    status: 'soon',
+    status: 'ready',
     center: [39.71, -10.0],
     zoom: 11.3,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/lindi.pmtiles',
   },
   {
     id: 'mtwara',
