@@ -104,7 +104,9 @@ bash pipeline/build_tiles.sh dar
 ## Deploy (Cloudflare R2 + Pages)
 
 The app reads tiles from `public/tiles/` by default. For production, put the PMTiles
-in an R2 bucket and build with `VITE_TILES_BASE` pointing at the bucket's public URL:
+at the root of an R2 bucket (e.g. `dar.pmtiles`) and build with `VITE_TILES_BASE`
+pointing at the bucket's public URL (defaults to the public `tanzania-tiles` bucket
+when unset):
 
 ```bash
 # One-time: authenticate with OAuth (never paste credentials into chat)
@@ -112,12 +114,12 @@ npx wrangler login
 
 # R2 bucket for tiles (CORS must allow GET/HEAD + Range from the Pages origin)
 npx wrangler r2 bucket create tanzania-tiles
-npx wrangler r2 object put tanzania-tiles/tiles/dar.pmtiles \
+# --remote is REQUIRED: without it wrangler uploads to a local emulated bucket!
+npx wrangler r2 object put tanzania-tiles/dar.pmtiles \
   --file public/tiles/dar.pmtiles --content-type application/octet-stream --remote
 
-# Pages build + deploy
-VITE_TILES_BASE="https://<your-r2-public-domain>" npm run build
-npx wrangler pages deploy dist --project-name tanzania-3d-explorer
+# Pages build + deploy (dist/tiles must be removed: Pages rejects files >25 MiB)
+npm run deploy
 ```
 
 ## Layout

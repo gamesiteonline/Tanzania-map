@@ -28,19 +28,23 @@ const subtitleEl = document.getElementById('region-subtitle')!;
 const regionNav = document.getElementById('region-nav')!;
 const viewNav = document.getElementById('view-nav')!;
 
-// Optional absolute base for tiles stored in object storage (e.g. Cloudflare R2).
-// Set VITE_TILES_BASE at build time, e.g. https://tiles.example.com
-const TILES_BASE = ((import.meta.env.VITE_TILES_BASE as string | undefined) ?? '').replace(/\/+$/, '');
+// Base for tiles stored in object storage (e.g. Cloudflare R2).
+// Override with VITE_TILES_BASE at build time; defaults to the public R2 bucket
+// so builds without a local .env (Codespace, CI) still resolve the tiles.
+const DEFAULT_TILES_BASE = 'https://pub-b6fbaa064c6844618cbe99a0a2b42c1a.r2.dev';
+const TILES_BASE = ((import.meta.env.VITE_TILES_BASE as string | undefined) || DEFAULT_TILES_BASE).trim().replace(/\/+$/, '');
 
 function tileUrl(region: Region): string {
   const rel = region.tiles!;
-  return TILES_BASE ? `${TILES_BASE}/${rel}` : new URL(rel, window.location.href).href;
+  if (!TILES_BASE) return new URL(rel, window.location.href).href;
+  // R2 objects are stored at the bucket root (dar.pmtiles, not tiles/dar.pmtiles).
+  return `${TILES_BASE}/${rel.replace(/^tiles\//, '')}`;
 }
 
 const initial = REGIONS.find((r) => r.status === 'ready') ?? REGIONS[0];
 const overviewUrl = new URL('overview.geojson', window.location.href).href;
 const countryUrl = TILES_BASE
-  ? `${TILES_BASE}/tiles/tanzania.pmtiles`
+  ? `${TILES_BASE}/tanzania.pmtiles`
   : new URL('tiles/tanzania.pmtiles', window.location.href).href;
 
 const map = new MlMap({
