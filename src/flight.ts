@@ -99,6 +99,13 @@ function isTypingTarget(e: KeyboardEvent): boolean {
 export interface FlightOptions {
   subtitleEl: HTMLElement;
   onEnter?: () => void;
+  onExit?: () => void;
+  /**
+   * Called once per leg once the autopilot has pulled back for cruise (or is
+   * already close to the stop), so the app can point the detailed tile source
+   * at the destination's pack while it is still descending toward it.
+   */
+  onTargetApproach?: (stop: TourStop, distM: number) => void;
 }
 
 export interface FlightController {
@@ -164,6 +171,7 @@ export function createFlightController(map: MlMap, opts: FlightOptions): FlightC
   let subtitleBefore = '';
   let lastTs = 0;
   let hudAccum = 0;
+  let announcedLeg = -1;
 
   const mapHandlers = [
     map.dragPan,
@@ -195,6 +203,7 @@ export function createFlightController(map: MlMap, opts: FlightOptions): FlightC
     autopilot = true;
     zoom = zoomForAltitude(alt, lat);
     keys.clear();
+    announcedLeg = -1;
   }
 
   function takeManual() {
@@ -271,6 +280,7 @@ export function createFlightController(map: MlMap, opts: FlightOptions): FlightC
     plane3d.setVisible(false);
     for (const h of mapHandlers) h.enable();
     map.getCanvas().style.cursor = '';
+    opts.onExit?.();
     if (savedView) {
       map.flyTo({
         center: savedView.center,
@@ -359,6 +369,13 @@ export function createFlightController(map: MlMap, opts: FlightOptions): FlightC
   function applyCamera(dt: number) {
     const target = TOUR_STOPS[legIndex];
     const dist = distanceM(lat, lng, target.lat, target.lng);
+    // Once the autopilot has pulled back for cruise (or we are already close
+    // to the stop), tell the app which region we are heading into so it can
+    // swap/prefetch that pack while the plane is still descending.
+    if (autopilot && announcedLeg !== legIndex && (zoom < 11.95 || dist < 25000)) {
+      announcedLeg = legIndex;
+      opts.onTargetApproach?.(target, dist);
+    }
     const baseZoom = zoomForAltitude(alt, lat);
     let desiredZoom = baseZoom;
     if (autopilot) {
@@ -457,6 +474,7 @@ export function createFlightController(map: MlMap, opts: FlightOptions): FlightC
       lat = nextLat;
       alt = clamp(nextAlt, 70, 16000);
       if (leg != null) legIndex = clamp(Math.round(leg), 1, TOTAL_LEGS);
+      announcedLeg = -1;
       zoom = zoomForAltitude(alt, lat);
       if (active) updateHud();
     },

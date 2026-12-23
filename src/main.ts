@@ -78,6 +78,9 @@ const map = new MlMap({
   maxPitch: 85,
   attributionControl: false,
   canvasContextAttributes: { antialias: true },
+  // Keep more loaded tiles around across zoom bands so the plane tour
+  // (which sweeps 10.5 <-> 12.5) does not re-download tiles it already had.
+  maxTileCacheZoomLevels: 10,
 });
 
 map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
@@ -165,9 +168,56 @@ map.on('error', (e) => {
   }
 });
 
+let currentRegionId = initial.id;
+let loadedPackFile = packFile(initial);
+
+function packFile(region: Region): string {
+  return (region.tiles ?? '').replace(/^tiles\//, '');
+}
+
+/** Point the detailed `tz` source at a region's pack without moving the camera. */
+function loadPack(region: Region): boolean {
+  if (region.status !== 'ready' || !region.tiles) return false;
+  const file = packFile(region);
+  if (file === loadedPackFile) return false;
+  loadedPackFile = file;
+  const src = map.getSource('tz') as { setUrl?: (url: string) => void };
+  src.setUrl?.(`pmtiles://${tileUrl(region)}`);
+  return true;
+}
+
+/** Nearest ready region to a point, used to follow the plane with the right pack. */
+function regionNear(lng: number, lat: number): Region {
+  let best = initial;
+  let bestD = Infinity;
+  const cosLat = Math.cos((lat * Math.PI) / 180);
+  for (const r of REGIONS) {
+    if (r.status !== 'ready' || !r.tiles) continue;
+    const dx = (r.center[0] - lng) * cosLat;
+    const dy = r.center[1] - lat;
+    const d = dx * dx + dy * dy;
+    if (d < bestD) {
+      bestD = d;
+      best = r;
+    }
+  }
+  return best;
+}
+
 const flight = createFlightController(map, {
   subtitleEl,
   onEnter: () => popup.remove(),
+  // Restore the selected region's pack after the tour so "Exit plane" lands
+  // back on the tiles of the region shown in the header.
+  onExit: () => {
+    const region = REGIONS.find((r) => r.id === currentRegionId) ?? initial;
+    loadPack(region);
+  },
+  // Swap in the next stop's pack as soon as the autopilot starts its approach,
+  // so those buildings load while the plane is still descending.
+  onTargetApproach: (stop) => {
+    loadPack(regionNear(stop.lng, stop.lat));
+  },
 });
 
 map.on('click', 'buildings-3d', (e) => {
@@ -203,8 +253,6 @@ map.on('mouseleave', 'buildings-3d', () => {
   map.getCanvas().style.cursor = '';
 });
 
-let currentRegionId = initial.id;
-
 function setRegionPanel(open: boolean) {
   regionNav.hidden = !open;
   regionToggle.setAttribute('aria-expanded', String(open));
@@ -221,9 +269,7 @@ function selectRegion(region: Region) {
   }
   // Switch the region tiles source before flying to the new center,
   // otherwise the map keeps rendering the previous region's tiles.
-  const pmUrl = `pmtiles://${tileUrl(region)}`;
-  const src = map.getSource('tz') as { setUrl?: (url: string) => void };
-  src.setUrl?.(pmUrl);
+  loadPack(region);
   map.flyTo({
     center: region.center,
     zoom: region.zoom,

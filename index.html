@@ -3,6 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <!-- Warm up the tile bucket + glyph CDN before the map bundle asks for data. -->
+    <link rel="preconnect" href="https://pub-b6fbaa064c6844618cbe99a0a2b42c1a.r2.dev" crossorigin />
+    <link rel="preconnect" href="https://demotiles.maplibre.org" crossorigin />
+    <link rel="dns-prefetch" href="https://s3.amazonaws.com" />
     <title>Tanzania 3D Explorer — Dar es Salaam</title>
   </head>
   <body>

@@ -68,6 +68,22 @@ node serve.mjs dist 4173
   aircraft, CC BY 4.0 from polyfork.dev) rendered by a transparent three.js
   overlay in chase-cam view, with a spinning propeller, banking, pitch and bob.
   When zoomed out far enough a flat top-down sprite takes over to save GPU.
+  During the tour, once the autopilot pulls back for cruise (or is within
+  25 km of the next stop), the detailed tile source switches to the pack
+  nearest that stop, so the destination's buildings load while the plane is
+  still descending; exiting restores the selected region's pack.
+
+### Loading speed notes
+
+- Region packs are PMTiles streams: the browser only Range-downloads the tiles
+  in view. The country overview pack (`tanzania.pmtiles`) is capped at zoom 10
+  and its layers are hidden at camera zoom ≥ 12.55, so it no longer competes
+  with the detailed region pack at city zooms. On the initial Dar es Salaam
+  view this cut the download from ~14.4 MB / 57 requests to ~5.7 MB / 29.
+- `index.html` preconnects to the R2 tile bucket and glyph CDN before the map
+  bundle starts requesting data.
+- MapLibre keeps tiles for 10 zoom levels (`maxTileCacheZoomLevels`) so the
+  plane tour reuses tiles across zoom sweeps instead of re-downloading them.
 
 ## Build region tiles
 

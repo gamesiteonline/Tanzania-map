@@ -52,6 +52,13 @@ const TOWER_LM: unknown = [
 ];
 const NOT_TOWER_LM: unknown = ['!', TOWER_LM];
 
+// The country-wide overview pack is only a backdrop for low zooms / areas
+// outside the selected region pack. Its z11 tiles are heavy and, at city
+// zooms, hidden under the detailed pack anyway — so cap it at z10 and hide
+// it once the camera is at detailed-view zoom.
+const COUNTRY_TILE_MAX_ZOOM = 10;
+const COUNTRY_LAYER_MAX_ZOOM = 12.55;
+
 export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: string): StyleSpecification {
   const pmUrl = `pmtiles://${tileUrl}`;
   const countryPmUrl = `pmtiles://${countryUrl}`;
@@ -67,7 +74,12 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
       },
       country: {
         type: 'vector',
-        url: countryPmUrl,
+        // Inline TileJSON (instead of `url: countryPmUrl`) so the overview
+        // source caps at z10; z11 tiles cost many MB per pitched view.
+        tiles: [`${countryPmUrl}/{z}/{x}/{y}`],
+        minzoom: 4,
+        maxzoom: COUNTRY_TILE_MAX_ZOOM,
+        bounds: [29.0, -14.5, 40.6, 0.5],
         attribution: '© OpenStreetMap contributors',
       },
       tz: {
@@ -119,6 +131,7 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
         type: 'fill',
         source: 'country',
         'source-layer': 'land',
+        maxzoom: COUNTRY_LAYER_MAX_ZOOM,
         paint: { 'fill-color': '#eae4d6' },
       },
       {
@@ -186,6 +199,7 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
         type: 'fill',
         source: 'country',
         'source-layer': 'landuse',
+        maxzoom: COUNTRY_LAYER_MAX_ZOOM,
         paint: {
           'fill-color': [
             'match',
@@ -249,6 +263,7 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
         type: 'fill',
         source: 'country',
         'source-layer': 'water',
+        maxzoom: COUNTRY_LAYER_MAX_ZOOM,
         paint: { 'fill-color': '#7bb4d8', 'fill-outline-color': '#69a4ca' },
       },
       {
@@ -263,6 +278,7 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
         type: 'line',
         source: 'country',
         'source-layer': 'waterway',
+        maxzoom: COUNTRY_LAYER_MAX_ZOOM,
         paint: {
           'line-color': '#7bb4d8',
           'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.25, 10, 0.8, 13, 2.2],
@@ -284,7 +300,7 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
         source: 'country',
         'source-layer': 'roads',
         minzoom: 5,
-        maxzoom: 13.5,
+        maxzoom: COUNTRY_LAYER_MAX_ZOOM,
         filter: ['in', ['get', 'class'], ['literal', MAJOR_ROADS]],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
@@ -299,7 +315,7 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
         source: 'country',
         'source-layer': 'roads',
         minzoom: 5,
-        maxzoom: 13.5,
+        maxzoom: COUNTRY_LAYER_MAX_ZOOM,
         filter: ['in', ['get', 'class'], ['literal', MAJOR_ROADS]],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
@@ -327,7 +343,7 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
         source: 'country',
         'source-layer': 'roads',
         minzoom: 9,
-        maxzoom: 13.5,
+        maxzoom: COUNTRY_LAYER_MAX_ZOOM,
         filter: ['in', ['get', 'class'], ['literal', MINOR_ROADS]],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
@@ -561,7 +577,7 @@ export function buildStyle(tileUrl: string, overviewUrl: string, countryUrl: str
         source: 'country',
         'source-layer': 'places',
         minzoom: 5.5,
-        maxzoom: 13.5,
+        maxzoom: COUNTRY_LAYER_MAX_ZOOM,
         filter: ['in', ['get', 'class'], ['literal', ['city', 'town']]],
         layout: {
           'text-field': ['coalesce', ['get', 'name'], ''],
