@@ -60,11 +60,12 @@ export const REGIONS: Region[] = [
     id: 'mtwara',
     name: 'Mtwara',
     blurb: 'Mtwara Region · Makonde plateau & Mnazi Bay',
-    status: 'soon',
+    status: 'ready',
     center: [40.18, -10.27],
     zoom: 11.5,
     pitch: 55,
     bearing: 0,
+    tiles: 'tiles/mtwara.pmtiles',
   },
   // ---- Zanzibar ----
   {
